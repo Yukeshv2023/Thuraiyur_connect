@@ -54,7 +54,7 @@ interface AppContextValue {
   authReady: boolean;
   isAdmin: boolean;
   profile: UserProfile | null;
-  signInWithGoogle: () => Promise<void>;
+  signInWithGoogle: () => Promise<boolean>;
   logout: () => Promise<void>;
   jobs: JobItem[];
   businesses: BusinessItem[];
@@ -343,19 +343,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [authReady, user, isAdmin, refreshAdminPosts]);
 
-  const signInWithGoogle = useCallback(async () => {
+  const signInWithGoogle = useCallback(async (): Promise<boolean> => {
     try {
       await signInWithPopup(auth, googleProvider);
       showToast(lang === 'ta' ? 'வெற்றிகரமாக உள்நுழைந்துவிட்டீர்கள்!' : 'Signed in to Thuraiyur Connect.');
+      return true;
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Sign-in cancelled';
-      showToast(msg, 'error');
+      const code = (error as { code?: string })?.code || '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        showToast(
+          lang === 'ta' ? 'Google உள்நுழைவு ரத்து செய்யப்பட்டது.' : 'Google sign-in was cancelled.',
+          'info'
+        );
+      } else {
+        const msg = error instanceof Error ? error.message : 'Sign-in failed';
+        showToast(msg, 'error');
+      }
+      return false;
     }
   }, [lang, showToast]);
 
   const logout = useCallback(async () => {
     await signOut(auth);
-    showToast(lang === 'ta' ? 'வெளியேறிவிட்டீர்கள்.' : 'Signed out successfully.', 'info');
+    showToast(lang === 'ta' ? 'வெளியேறிவிட்டீர்கள்.' : 'Logged out successfully.', 'info');
   }, [lang, showToast]);
 
   const toggleSaveItem = useCallback(

@@ -15,6 +15,7 @@ export interface Translations {
     lostFound: string;
     dashboard: string;
     admin: string;
+    login: string;
     loginPost: string;
     postAd: string;
     logout: string;
@@ -164,6 +165,19 @@ export interface Translations {
     savedItems: string;
     profile: string;
   };
+  login: {
+    title: string;
+    subtitle: string;
+    heroHeading: string;
+    heroDesc: string;
+    benefitPost: string;
+    benefitSave: string;
+    benefitManage: string;
+    continueWithGoogle: string;
+    signingIn: string;
+    accountHint: string;
+    backToHome: string;
+  };
   admin: {
     title: string;
     subtitle: string;
@@ -192,9 +206,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       lostFound: 'Lost & Found',
       dashboard: 'My Account',
       admin: 'Admin',
+      login: 'Login',
       loginPost: 'Login / Post Ad',
       postAd: 'Post Ad',
-      logout: 'Sign Out',
+      logout: 'Logout',
     },
     hero: {
       title: 'Welcome to Thuraiyur Connect — Your Daily Town Hub',
@@ -341,6 +356,19 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       savedItems: 'Saved Bookmarks',
       profile: 'Profile Details',
     },
+    login: {
+      title: 'Welcome back',
+      subtitle: 'Sign in with your Google account to access your Thuraiyur Connect dashboard, post local listings, and save contacts.',
+      heroHeading: 'Your daily connection to Thuraiyur town',
+      heroDesc: 'Post local job openings, list your shop or taxi service, share town updates, and save important contacts in one place.',
+      benefitPost: 'Post jobs, shops, rentals, and Buy & Sell ads',
+      benefitSave: 'Bookmark shops, bus info, and emergency contacts',
+      benefitManage: 'Track approval status from your resident dashboard',
+      continueWithGoogle: 'Continue with Google',
+      signingIn: 'Opening Google Account chooser...',
+      accountHint: 'Choose any Google account to sign in securely. No extra password needed.',
+      backToHome: 'Back to Home',
+    },
     admin: {
       title: 'Admin Moderation Console',
       subtitle: 'Review resident submissions, verify trusted businesses, and feature urgent town announcements.',
@@ -367,6 +395,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       lostFound: 'காணாமல் போனவை',
       dashboard: 'என் கணக்கு',
       admin: 'நிர்வாகம்',
+      login: 'உள்நுழை',
       loginPost: 'உள்நுழை / பதிவிடு',
       postAd: 'விளம்பரம் பதிவிடு',
       logout: 'வெளியேறு',
@@ -515,6 +544,19 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       myPosts: 'என் பதிவுகள்',
       savedItems: 'சேமித்தவை',
       profile: 'சுயவிவரம்',
+    },
+    login: {
+      title: 'உங்கள் கணக்கில் உள்நுழைக',
+      subtitle: 'உங்கள் துறையூர் கனெக்ட் டாஷ்போர்டை அணுகவும், வேலை மற்றும் கடை பதிவுகளை வெளியிடவும் Google கணக்கின் மூலம் உள்நுழையுங்கள்.',
+      heroHeading: 'துறையூர் மக்களின் தினசரி இணைப்பு',
+      heroDesc: 'உள்ளூர் வேலைவாய்ப்புகள், கடைகள், வாடகை மற்றும் ஊர் செய்திகளைப் பகிர்ந்து உங்கள் கணக்கிலிருந்து எளிதாக நிர்வகிக்கலாம்.',
+      benefitPost: 'வேலை, கடை, வாடகை மற்றும் விளம்பரங்களைப் பதிவிடலாம்',
+      benefitSave: 'முக்கிய கடைகள் மற்றும் அவசர எண்களை சேமித்து வைக்கலாம்',
+      benefitManage: 'உங்கள் பதிவுகளின் நிலையை டாஷ்போர்டில் பார்க்கலாம்',
+      continueWithGoogle: 'Google மூலம் தொடரவும்',
+      signingIn: 'Google கணக்கு தேர்வு திறக்கிறது...',
+      accountHint: 'பாதுகாப்பாக உள்நுழைய உங்கள் Google கணக்கைத் தேர்ந்தெடுக்கவும்.',
+      backToHome: 'முகப்புக்குத் திரும்பு',
     },
     admin: {
       title: 'நிர்வாக சரிபார்ப்பு மையம்',

@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Briefcase,
   Building2,
   Home,
   Languages,
+  LogIn,
+  LogOut,
   Menu,
   PhoneCall,
   Plus,
@@ -22,10 +24,11 @@ interface LayoutProps {
 }
 
 export function Layout({ children }: LayoutProps) {
-  const { lang, toggleLang, t, user, isAdmin, signInWithGoogle, logout, toast } = useApp();
+  const { lang, toggleLang, t, user, isAdmin, logout, toast } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [postModalOpen, setPostModalOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
 
   const navItems = [
     { to: '/', label: t.nav.home, end: true },
@@ -39,10 +42,16 @@ export function Layout({ children }: LayoutProps) {
 
   const handlePrimaryCta = () => {
     if (!user) {
-      signInWithGoogle();
+      navigate('/login');
     } else {
       setPostModalOpen(true);
     }
+  };
+
+  const handleLogout = async () => {
+    setMobileMenuOpen(false);
+    await logout();
+    navigate('/login', { replace: true });
   };
 
   return (
@@ -98,35 +107,57 @@ export function Layout({ children }: LayoutProps) {
               <span>{lang === 'en' ? 'தமிழ்' : 'English'}</span>
             </button>
 
-            {user && (
-              <Link
-                to="/dashboard"
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 min-h-[38px] text-xs font-medium text-slate-200 hover:text-white transition-colors whitespace-nowrap shrink-0"
-                title={t.nav.dashboard}
-              >
-                <UserCircle2 className="w-4 h-4 text-[#0D9488]" aria-hidden="true" />
-                <span className="max-w-[90px] truncate">{user.displayName?.split(' ')[0] || t.nav.dashboard}</span>
-              </Link>
-            )}
+            {user ? (
+              <>
+                <Link
+                  to="/dashboard"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-2.5 min-h-[38px] text-xs font-medium text-slate-200 hover:text-white transition-colors whitespace-nowrap shrink-0"
+                  title={t.nav.dashboard}
+                >
+                  <UserCircle2 className="w-4 h-4 text-[#0D9488]" aria-hidden="true" />
+                  <span className="max-w-[90px] truncate">{user.displayName?.split(' ')[0] || t.nav.dashboard}</span>
+                </Link>
 
-            {isAdmin && (
-              <Link
-                to="/admin"
-                className="hidden xl:inline-flex items-center gap-1 px-2.5 min-h-[38px] text-xs font-semibold text-amber-300 hover:text-amber-200 transition-colors whitespace-nowrap shrink-0"
-              >
-                <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-                <span>{t.nav.admin}</span>
-              </Link>
-            )}
+                {isAdmin && (
+                  <Link
+                    to="/admin"
+                    className="hidden xl:inline-flex items-center gap-1 px-2 min-h-[38px] text-xs font-semibold text-amber-300 hover:text-amber-200 transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+                    <span>{t.nav.admin}</span>
+                  </Link>
+                )}
 
-            <button
-              type="button"
-              onClick={handlePrimaryCta}
-              className="hidden sm:inline-flex items-center gap-1.5 px-4 min-h-[40px] rounded-lg bg-[#EA580C] hover:bg-[#F97316] text-white text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              <span>{user ? t.nav.postAd : t.nav.loginPost}</span>
-            </button>
+                <button
+                  type="button"
+                  onClick={handlePrimaryCta}
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-lg bg-[#EA580C] hover:bg-[#F97316] text-white text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" aria-hidden="true" />
+                  <span>{t.nav.postAd}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-lg border border-slate-700 hover:bg-slate-800 text-slate-200 hover:text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  title={t.nav.logout}
+                >
+                  <LogOut className="w-4 h-4" aria-hidden="true" />
+                  <span className="hidden md:inline">{t.nav.logout}</span>
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={handlePrimaryCta}
+                className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 min-h-[38px] sm:min-h-[40px] rounded-lg bg-[#EA580C] hover:bg-[#F97316] text-white text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <LogIn className="w-4 h-4" aria-hidden="true" />
+                <span className="sm:hidden">{t.nav.login}</span>
+                <span className="hidden sm:inline">{t.nav.loginPost}</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -173,7 +204,7 @@ export function Layout({ children }: LayoutProps) {
                   }}
                   className="w-full min-h-[44px] px-4 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <Plus className="w-4 h-4" />
+                  {user ? <Plus className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
                   <span>{user ? t.nav.postAd : t.nav.loginPost}</span>
                 </button>
               </div>
@@ -214,13 +245,11 @@ export function Layout({ children }: LayoutProps) {
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      logout();
-                      setMobileMenuOpen(false);
-                    }}
-                    className="px-3 py-2 text-xs font-semibold text-slate-600 hover:text-red-600 cursor-pointer shrink-0"
+                    onClick={handleLogout}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-600 hover:text-red-600 cursor-pointer shrink-0"
                   >
-                    {t.nav.logout}
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>{t.nav.logout}</span>
                   </button>
                 </div>
               ) : (
@@ -277,6 +306,9 @@ export function Layout({ children }: LayoutProps) {
               <li><Link to="/rentals" className="hover:text-white transition-colors">{t.nav.rentals}</Link></li>
               <li><Link to="/lost-found" className="hover:text-white transition-colors">{t.nav.lostFound}</Link></li>
               <li><Link to="/dashboard" className="hover:text-white transition-colors">{t.nav.dashboard}</Link></li>
+              {!user && (
+                <li><Link to="/login" className="hover:text-white transition-colors">{t.nav.login}</Link></li>
+              )}
               {isAdmin && (
                 <li><Link to="/admin" className="text-amber-300 hover:text-amber-200 transition-colors">{t.nav.admin}</Link></li>
               )}

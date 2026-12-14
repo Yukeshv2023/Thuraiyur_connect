@@ -12,6 +12,7 @@ import { TownUpdatesPage } from './pages/TownUpdatesPage';
 import { ClassifiedsPage } from './pages/ClassifiedsPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { AdminPage } from './pages/AdminPage';
+import { LoginPage } from './pages/LoginPage';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -38,6 +39,7 @@ export default function App() {
               <Route path="/marketplace" element={<ClassifiedsPage listingType="marketplace" />} />
               <Route path="/rentals" element={<ClassifiedsPage listingType="rental" />} />
               <Route path="/lost-found" element={<ClassifiedsPage listingType="lost-found" />} />
+              <Route path="/login" element={<LoginPage />} />
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/admin" element={<AdminPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />

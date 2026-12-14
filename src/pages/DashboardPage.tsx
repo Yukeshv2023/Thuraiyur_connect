@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Bookmark,
   LogOut,
@@ -21,7 +21,6 @@ export function DashboardPage() {
     authReady,
     isAdmin,
     profile,
-    signInWithGoogle,
     logout,
     myPosts,
     jobs,
@@ -32,6 +31,12 @@ export function DashboardPage() {
     toggleSaveItem,
     updateProfileInfo,
   } = useApp();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login', { replace: true });
+  };
 
   const [activeTab, setActiveTab] = useState<'posts' | 'saved' | 'profile'>('posts');
   const [postModalOpen, setPostModalOpen] = useState(false);
@@ -70,13 +75,13 @@ export function DashboardPage() {
           <p className="text-sm text-slate-600 mt-2 mb-6 leading-relaxed">
             {t.dashboard.signInPrompt}
           </p>
-          <button
-            type="button"
-            onClick={signInWithGoogle}
-            className="w-full sm:w-auto px-6 min-h-[46px] rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white text-sm font-semibold transition-colors cursor-pointer"
+          <Link
+            to="/login"
+            state={{ from: '/dashboard' }}
+            className="inline-flex items-center justify-center w-full sm:w-auto px-6 min-h-[46px] rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white text-sm font-semibold transition-colors"
           >
-            {t.actions.loginWithGoogle}
-          </button>
+            {t.nav.login}
+          </Link>
         </div>
       </div>
     );
@@ -183,7 +188,7 @@ export function DashboardPage() {
 
           <button
             type="button"
-            onClick={logout}
+            onClick={handleLogout}
             className="inline-flex items-center gap-1.5 px-3.5 min-h-[42px] rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
