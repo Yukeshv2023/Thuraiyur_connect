@@ -1,0 +1,252 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile and saved listings for Thuraiyur Connect residents.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s]*$"
+        },
+        "village_area": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "savedListingIds": {
+          "type": "array",
+          "description": "Bounded list of up to 50 saved listing IDs."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "village_area", "savedListingIds", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator lookup document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "grantedAt"]
+    },
+    "Job": {
+      "title": "Job",
+      "description": "Local job vacancy posted by Thuraiyur employers.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "company": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["company", "part-time", "freshers", "daily-wage"] },
+        "location": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "village_area": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "salary": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "jobType": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 1500 },
+        "contactPhone": { "type": "string", "minLength": 10, "maxLength": 15, "pattern": "^[0-9+\\-\\s]{10,15}$" },
+        "whatsappNumber": { "type": "string", "minLength": 10, "maxLength": 15, "pattern": "^[0-9]{10,12}$" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "is_verified": { "type": "boolean" },
+        "is_featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title", "company", "category", "location", "village_area", "salary",
+        "jobType", "description", "contactPhone", "whatsappNumber", "authorId",
+        "authorName", "status", "is_verified", "is_featured", "createdAt", "updatedAt"
+      ]
+    },
+    "Business": {
+      "title": "Business",
+      "description": "Local shop or business listing in Thuraiyur.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["grocery", "textile", "restaurant", "mobile", "electrical", "medical", "hardware", "salon", "school", "taxi"] },
+        "address": { "type": "string", "minLength": 5, "maxLength": 220 },
+        "village_area": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "openHour": { "type": "number" },
+        "closeHour": { "type": "number" },
+        "hoursLabel": { "type": "string", "minLength": 3, "maxLength": 60 },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "number" },
+        "description": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "contactPhone": { "type": "string", "minLength": 10, "maxLength": 15, "pattern": "^[0-9+\\-\\s]{10,15}$" },
+        "whatsappNumber": { "type": "string", "minLength": 10, "maxLength": 15, "pattern": "^[0-9]{10,12}$" },
+        "mapsQuery": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "is_verified": { "type": "boolean" },
+        "is_featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name", "category", "address", "village_area", "openHour", "closeHour",
+        "hoursLabel", "rating", "reviewCount", "description", "contactPhone",
+        "whatsappNumber", "mapsQuery", "authorId", "status", "is_verified",
+        "is_featured", "createdAt", "updatedAt"
+      ]
+    },
+    "ServiceProvider": {
+      "title": "ServiceProvider",
+      "description": "Skilled technician or local service provider in Thuraiyur.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "skill": { "type": "string", "enum": ["electrician", "plumber", "mechanic", "ac-repair", "carpenter", "home-cleaning", "computer-service", "vehicle-repair", "car-taxi"] },
+        "serviceArea": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "village_area": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "experienceYears": { "type": "number" },
+        "workingHours": { "type": "string", "minLength": 3, "maxLength": 60 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "contactPhone": { "type": "string", "minLength": 10, "maxLength": 15, "pattern": "^[0-9+\\-\\s]{10,15}$" },
+        "whatsappNumber": { "type": "string", "minLength": 10, "maxLength": 15, "pattern": "^[0-9]{10,12}$" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "is_verified": { "type": "boolean" },
+        "is_featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name", "skill", "serviceArea", "village_area", "experienceYears",
+        "workingHours", "description", "contactPhone", "whatsappNumber",
+        "authorId", "status", "is_verified", "is_featured", "createdAt", "updatedAt"
+      ]
+    },
+    "Listing": {
+      "title": "Listing",
+      "description": "Community classifieds for Buy & Sell, Rentals, and Lost & Found.",
+      "type": "object",
+      "properties": {
+        "listingType": { "type": "string", "enum": ["marketplace", "rental", "lost-found"] },
+        "subCategory": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "price": { "type": "number" },
+        "deposit": { "type": "number" },
+        "condition": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "village_area": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "contactPhone": { "type": "string", "minLength": 10, "maxLength": 15, "pattern": "^[0-9+\\-\\s]{10,15}$" },
+        "whatsappNumber": { "type": "string", "minLength": 10, "maxLength": 15, "pattern": "^[0-9]{10,12}$" },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "is_verified": { "type": "boolean" },
+        "is_featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "listingType", "subCategory", "title", "description", "price", "deposit",
+        "condition", "location", "village_area", "contactPhone", "whatsappNumber",
+        "imageUrl", "authorId", "authorName", "status", "is_verified",
+        "is_featured", "createdAt", "updatedAt"
+      ]
+    },
+    "TownUpdate": {
+      "title": "TownUpdate",
+      "description": "Local announcements, bus timings, temple festivals, education events, and government schemes.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["bus", "news", "festival", "education", "scheme", "alert"] },
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "titleTa": { "type": "string", "maxLength": 200 },
+        "summary": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "summaryTa": { "type": "string", "maxLength": 1500 },
+        "routeOrLocation": { "type": "string", "maxLength": 140 },
+        "timingInfo": { "type": "string", "maxLength": 120 },
+        "village_area": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "is_verified": { "type": "boolean" },
+        "is_featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "category", "title", "titleTa", "summary", "summaryTa", "routeOrLocation",
+        "timingInfo", "village_area", "authorId", "status", "is_verified",
+        "is_featured", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profiles and saved listings (PII isolated: owner or admin only)."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted administrator lookup records."
+    },
+    "/jobs/{jobId}": {
+      "schema": { "$ref": "#/entities/Job" },
+      "description": "Local jobs and career openings submitted by employers."
+    },
+    "/businesses/{businessId}": {
+      "schema": { "$ref": "#/entities/Business" },
+      "description": "Local shops and businesses directory listings."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/ServiceProvider" },
+      "description": "Skilled workers and local home/vehicle service providers."
+    },
+    "/listings/{listingId}": {
+      "schema": { "$ref": "#/entities/Listing" },
+      "description": "Buy & Sell marketplace items, rental properties, and Lost & Found reports."
+    },
+    "/town_updates/{updateId}": {
+      "schema": { "$ref": "#/entities/TownUpdate" },
+      "description": "Town announcements, TNSTC bus routes, temple festivals, college events, and government schemes."
+    }
+  }
+}

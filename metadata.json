@@ -1,0 +1,6 @@
+{
+  "name": "Thuraiyur Connect",
+  "description": "Thuraiyur Connect (நம்ம ஊர் இணைப்பு) — Hyperlocal community hub for Thuraiyur, Tamil Nadu: local jobs, businesses, skilled technicians, buy & sell, rentals, town updates, and emergency contacts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

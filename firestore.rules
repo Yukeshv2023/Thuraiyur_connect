@@ -1,0 +1,581 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Hardened Global Primitives
+    // =========================================================================
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isNonEmptyString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isBoundedString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isSafeImageUrl(val) {
+      return val is string && val.size() <= 500 && (val == '' || val.matches('^https://.*$') || val.matches('^/assets/.*$'));
+    }
+
+    function isValidPhone(val) {
+      return val is string && val.size() >= 10 && val.size() <= 15 && val.matches('^[0-9+\\-\\s]{10,15}$');
+    }
+
+    function isValidWhatsapp(val) {
+      return val is string && val.size() >= 10 && val.size() <= 15 && val.matches('^[0-9]{10,12}$');
+    }
+
+    function isValidStatus(val) {
+      return val in ['pending', 'approved', 'rejected'];
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'yukeshdinesh54321@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // =========================================================================
+    // Entity Validation Blueprints (Synchronized with firebase-blueprint.json)
+    // =========================================================================
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'village_area', 'savedListingIds', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'phone', 'village_area', 'photoURL', 'savedListingIds', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && isNonEmptyString(data.displayName, 1, 100)
+        && isNonEmptyString(data.email, 3, 160)
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 20 && data.phone.matches('^[0-9+\\-\\s]*$')))
+        && isBoundedString(data.village_area, 80)
+        && (!('photoURL' in data) || isSafeImageUrl(data.photoURL))
+        && data.savedListingIds is list
+        && data.savedListingIds.size() <= 50
+        && (data.savedListingIds.size() == 0 || (data.savedListingIds[0] is string && data.savedListingIds[0].size() <= 160))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'email', 'grantedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'grantedAt'])
+        && isValidId(data.uid)
+        && isNonEmptyString(data.email, 3, 160)
+        && data.grantedAt is timestamp;
+    }
+
+    function isValidJob(data) {
+      return data.keys().hasAll([
+          'title', 'company', 'category', 'location', 'village_area', 'salary',
+          'jobType', 'description', 'contactPhone', 'whatsappNumber', 'authorId',
+          'authorName', 'status', 'is_verified', 'is_featured', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'company', 'category', 'location', 'village_area', 'salary',
+          'jobType', 'description', 'contactPhone', 'whatsappNumber', 'authorId',
+          'authorName', 'status', 'is_verified', 'is_featured', 'createdAt', 'updatedAt'
+        ])
+        && isNonEmptyString(data.title, 3, 120)
+        && isNonEmptyString(data.company, 2, 120)
+        && data.category in ['company', 'part-time', 'freshers', 'daily-wage']
+        && isNonEmptyString(data.location, 2, 120)
+        && isNonEmptyString(data.village_area, 2, 80)
+        && isNonEmptyString(data.salary, 2, 60)
+        && isNonEmptyString(data.jobType, 2, 40)
+        && isNonEmptyString(data.description, 10, 1500)
+        && isValidPhone(data.contactPhone)
+        && isValidWhatsapp(data.whatsappNumber)
+        && isValidId(data.authorId)
+        && isNonEmptyString(data.authorName, 1, 100)
+        && isValidStatus(data.status)
+        && data.is_verified is bool
+        && data.is_featured is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBusiness(data) {
+      return data.keys().hasAll([
+          'name', 'category', 'address', 'village_area', 'openHour', 'closeHour',
+          'hoursLabel', 'rating', 'reviewCount', 'description', 'contactPhone',
+          'whatsappNumber', 'mapsQuery', 'authorId', 'status', 'is_verified',
+          'is_featured', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'category', 'address', 'village_area', 'openHour', 'closeHour',
+          'hoursLabel', 'rating', 'reviewCount', 'description', 'contactPhone',
+          'whatsappNumber', 'mapsQuery', 'authorId', 'status', 'is_verified',
+          'is_featured', 'createdAt', 'updatedAt'
+        ])
+        && isNonEmptyString(data.name, 2, 120)
+        && data.category in ['grocery', 'textile', 'restaurant', 'mobile', 'electrical', 'medical', 'hardware', 'salon', 'school', 'taxi']
+        && isNonEmptyString(data.address, 5, 220)
+        && isNonEmptyString(data.village_area, 2, 80)
+        && data.openHour is number && data.openHour >= 0 && data.openHour <= 23
+        && data.closeHour is number && data.closeHour >= 0 && data.closeHour <= 24
+        && isNonEmptyString(data.hoursLabel, 3, 60)
+        && data.rating is number && data.rating >= 0 && data.rating <= 5
+        && data.reviewCount is number && data.reviewCount >= 0 && data.reviewCount <= 100000
+        && isNonEmptyString(data.description, 5, 1000)
+        && isValidPhone(data.contactPhone)
+        && isValidWhatsapp(data.whatsappNumber)
+        && isNonEmptyString(data.mapsQuery, 3, 200)
+        && isValidId(data.authorId)
+        && isValidStatus(data.status)
+        && data.is_verified is bool
+        && data.is_featured is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidServiceProvider(data) {
+      return data.keys().hasAll([
+          'name', 'skill', 'serviceArea', 'village_area', 'experienceYears',
+          'workingHours', 'description', 'contactPhone', 'whatsappNumber',
+          'authorId', 'status', 'is_verified', 'is_featured', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'skill', 'serviceArea', 'village_area', 'experienceYears',
+          'workingHours', 'description', 'contactPhone', 'whatsappNumber',
+          'authorId', 'status', 'is_verified', 'is_featured', 'createdAt', 'updatedAt'
+        ])
+        && isNonEmptyString(data.name, 2, 100)
+        && data.skill in ['electrician', 'plumber', 'mechanic', 'ac-repair', 'carpenter', 'home-cleaning', 'computer-service', 'vehicle-repair', 'car-taxi']
+        && isNonEmptyString(data.serviceArea, 2, 140)
+        && isNonEmptyString(data.village_area, 2, 80)
+        && data.experienceYears is number && data.experienceYears >= 0 && data.experienceYears <= 60
+        && isNonEmptyString(data.workingHours, 3, 60)
+        && isNonEmptyString(data.description, 5, 1000)
+        && isValidPhone(data.contactPhone)
+        && isValidWhatsapp(data.whatsappNumber)
+        && isValidId(data.authorId)
+        && isValidStatus(data.status)
+        && data.is_verified is bool
+        && data.is_featured is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidListing(data) {
+      return data.keys().hasAll([
+          'listingType', 'subCategory', 'title', 'description', 'price', 'deposit',
+          'condition', 'location', 'village_area', 'contactPhone', 'whatsappNumber',
+          'imageUrl', 'authorId', 'authorName', 'status', 'is_verified',
+          'is_featured', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'listingType', 'subCategory', 'title', 'description', 'price', 'deposit',
+          'condition', 'location', 'village_area', 'contactPhone', 'whatsappNumber',
+          'imageUrl', 'authorId', 'authorName', 'status', 'is_verified',
+          'is_featured', 'createdAt', 'updatedAt'
+        ])
+        && data.listingType in ['marketplace', 'rental', 'lost-found']
+        && isNonEmptyString(data.subCategory, 2, 40)
+        && isNonEmptyString(data.title, 3, 140)
+        && isNonEmptyString(data.description, 5, 1500)
+        && data.price is number && data.price >= 0 && data.price <= 100000000
+        && data.deposit is number && data.deposit >= 0 && data.deposit <= 100000000
+        && isNonEmptyString(data.condition, 2, 40)
+        && isNonEmptyString(data.location, 2, 120)
+        && isNonEmptyString(data.village_area, 2, 80)
+        && isValidPhone(data.contactPhone)
+        && isValidWhatsapp(data.whatsappNumber)
+        && isSafeImageUrl(data.imageUrl)
+        && isValidId(data.authorId)
+        && isNonEmptyString(data.authorName, 1, 100)
+        && isValidStatus(data.status)
+        && data.is_verified is bool
+        && data.is_featured is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTownUpdate(data) {
+      return data.keys().hasAll([
+          'category', 'title', 'titleTa', 'summary', 'summaryTa', 'routeOrLocation',
+          'timingInfo', 'village_area', 'authorId', 'status', 'is_verified',
+          'is_featured', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'category', 'title', 'titleTa', 'summary', 'summaryTa', 'routeOrLocation',
+          'timingInfo', 'village_area', 'authorId', 'status', 'is_verified',
+          'is_featured', 'createdAt', 'updatedAt'
+        ])
+        && data.category in ['bus', 'news', 'festival', 'education', 'scheme', 'alert']
+        && isNonEmptyString(data.title, 3, 160)
+        && isBoundedString(data.titleTa, 200)
+        && isNonEmptyString(data.summary, 5, 1500)
+        && isBoundedString(data.summaryTa, 1500)
+        && isBoundedString(data.routeOrLocation, 140)
+        && isBoundedString(data.timingInfo, 120)
+        && isNonEmptyString(data.village_area, 2, 80)
+        && isValidId(data.authorId)
+        && isValidStatus(data.status)
+        && data.is_verified is bool
+        && data.is_featured is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collection 1: /users/{userId} (PII Strictly Isolated)
+    // =========================================================================
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'village_area', 'photoURL', 'updatedAt'])) ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['savedListingIds', 'updatedAt'])) ||
+          isAdmin()
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // =========================================================================
+    // Collection 2: /admins/{userId}
+    // =========================================================================
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isValidAdminRecord(incoming())
+        && incoming().uid == userId
+        && incoming().grantedAt == request.time
+        && isAdmin();
+      allow update: if false;
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // =========================================================================
+    // Collection 3: /jobs/{jobId}
+    // =========================================================================
+    match /jobs/{jobId} {
+      allow get: if isValidId(jobId) && (
+        existing().status == 'approved'
+        || (isSignedIn() && existing().authorId == request.auth.uid)
+        || isAdmin()
+      );
+      allow list: if resource.data.status == 'approved'
+        || (isSignedIn() && resource.data.authorId == request.auth.uid)
+        || isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(jobId)
+        && isValidJob(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().status == 'pending' && incoming().is_verified == false && incoming().is_featured == false)
+          || isAdmin()
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(jobId)
+        && isValidJob(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().authorId == request.auth.uid
+            && existing().status != 'rejected'
+            && incoming().status == existing().status
+            && incoming().is_verified == existing().is_verified
+            && incoming().is_featured == existing().is_featured
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'company', 'category', 'location', 'village_area',
+              'salary', 'jobType', 'description', 'contactPhone', 'whatsappNumber', 'updatedAt'
+            ])
+          ) ||
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'is_verified', 'is_featured', 'title', 'company', 'category',
+              'location', 'village_area', 'salary', 'jobType', 'description',
+              'contactPhone', 'whatsappNumber', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(jobId)
+        && (existing().authorId == request.auth.uid || isAdmin());
+    }
+
+    // =========================================================================
+    // Collection 4: /businesses/{businessId}
+    // =========================================================================
+    match /businesses/{businessId} {
+      allow get: if isValidId(businessId) && (
+        existing().status == 'approved'
+        || (isSignedIn() && existing().authorId == request.auth.uid)
+        || isAdmin()
+      );
+      allow list: if resource.data.status == 'approved'
+        || (isSignedIn() && resource.data.authorId == request.auth.uid)
+        || isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(businessId)
+        && isValidBusiness(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().status == 'pending' && incoming().is_verified == false && incoming().is_featured == false)
+          || isAdmin()
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(businessId)
+        && isValidBusiness(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().authorId == request.auth.uid
+            && existing().status != 'rejected'
+            && incoming().status == existing().status
+            && incoming().is_verified == existing().is_verified
+            && incoming().is_featured == existing().is_featured
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'category', 'address', 'village_area', 'openHour', 'closeHour',
+              'hoursLabel', 'description', 'contactPhone', 'whatsappNumber', 'mapsQuery', 'updatedAt'
+            ])
+          ) ||
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'is_verified', 'is_featured', 'name', 'category', 'address',
+              'village_area', 'openHour', 'closeHour', 'hoursLabel', 'rating',
+              'reviewCount', 'description', 'contactPhone', 'whatsappNumber', 'mapsQuery', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(businessId)
+        && (existing().authorId == request.auth.uid || isAdmin());
+    }
+
+    // =========================================================================
+    // Collection 5: /services/{serviceId}
+    // =========================================================================
+    match /services/{serviceId} {
+      allow get: if isValidId(serviceId) && (
+        existing().status == 'approved'
+        || (isSignedIn() && existing().authorId == request.auth.uid)
+        || isAdmin()
+      );
+      allow list: if resource.data.status == 'approved'
+        || (isSignedIn() && resource.data.authorId == request.auth.uid)
+        || isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(serviceId)
+        && isValidServiceProvider(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().status == 'pending' && incoming().is_verified == false && incoming().is_featured == false)
+          || isAdmin()
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(serviceId)
+        && isValidServiceProvider(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().authorId == request.auth.uid
+            && existing().status != 'rejected'
+            && incoming().status == existing().status
+            && incoming().is_verified == existing().is_verified
+            && incoming().is_featured == existing().is_featured
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'skill', 'serviceArea', 'village_area', 'experienceYears',
+              'workingHours', 'description', 'contactPhone', 'whatsappNumber', 'updatedAt'
+            ])
+          ) ||
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'is_verified', 'is_featured', 'name', 'skill', 'serviceArea',
+              'village_area', 'experienceYears', 'workingHours', 'description',
+              'contactPhone', 'whatsappNumber', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(serviceId)
+        && (existing().authorId == request.auth.uid || isAdmin());
+    }
+
+    // =========================================================================
+    // Collection 6: /listings/{listingId} (Buy & Sell, Rentals, Lost & Found)
+    // =========================================================================
+    match /listings/{listingId} {
+      allow get: if isValidId(listingId) && (
+        existing().status == 'approved'
+        || (isSignedIn() && existing().authorId == request.auth.uid)
+        || isAdmin()
+      );
+      allow list: if resource.data.status == 'approved'
+        || (isSignedIn() && resource.data.authorId == request.auth.uid)
+        || isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(listingId)
+        && isValidListing(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().status == 'pending' && incoming().is_verified == false && incoming().is_featured == false)
+          || isAdmin()
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(listingId)
+        && isValidListing(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().authorId == request.auth.uid
+            && existing().status != 'rejected'
+            && incoming().status == existing().status
+            && incoming().is_verified == existing().is_verified
+            && incoming().is_featured == existing().is_featured
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'subCategory', 'title', 'description', 'price', 'deposit', 'condition',
+              'location', 'village_area', 'contactPhone', 'whatsappNumber', 'imageUrl', 'updatedAt'
+            ])
+          ) ||
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'is_verified', 'is_featured', 'subCategory', 'title', 'description',
+              'price', 'deposit', 'condition', 'location', 'village_area',
+              'contactPhone', 'whatsappNumber', 'imageUrl', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(listingId)
+        && (existing().authorId == request.auth.uid || isAdmin());
+    }
+
+    // =========================================================================
+    // Collection 7: /town_updates/{updateId}
+    // =========================================================================
+    match /town_updates/{updateId} {
+      allow get: if isValidId(updateId) && (
+        existing().status == 'approved'
+        || (isSignedIn() && existing().authorId == request.auth.uid)
+        || isAdmin()
+      );
+      allow list: if resource.data.status == 'approved'
+        || (isSignedIn() && resource.data.authorId == request.auth.uid)
+        || isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(updateId)
+        && isValidTownUpdate(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().status == 'pending' && incoming().is_verified == false && incoming().is_featured == false)
+          || isAdmin()
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(updateId)
+        && isValidTownUpdate(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().authorId == request.auth.uid
+            && existing().status != 'rejected'
+            && incoming().status == existing().status
+            && incoming().is_verified == existing().is_verified
+            && incoming().is_featured == existing().is_featured
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'category', 'title', 'titleTa', 'summary', 'summaryTa',
+              'routeOrLocation', 'timingInfo', 'village_area', 'updatedAt'
+            ])
+          ) ||
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'is_verified', 'is_featured', 'category', 'title', 'titleTa',
+              'summary', 'summaryTa', 'routeOrLocation', 'timingInfo', 'village_area', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(updateId)
+        && (existing().authorId == request.auth.uid || isAdmin());
+    }
+  }
+}
